@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:flutter_expence_tracker/data/models/app_user_model.dart';
+import 'package:flutter_expence_tracker/core/widgets/app_widgets.dart';
 import 'package:flutter_expence_tracker/providers/group_member_provider.dart';
 
 class AddMemberScreen extends StatefulWidget {
@@ -50,73 +51,117 @@ class _AddMemberScreenState extends State<AddMemberScreen> {
   Widget build(BuildContext context) {
     final provider = context.watch<GroupMemberProvider>();
 
+    final theme = Theme.of(context);
+
     return Scaffold(
       appBar: AppBar(title: const Text('Add Member')),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              'Search for a registered user by their account email.',
-              style: Theme.of(context).textTheme.bodySmall,
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          Text(
+            'Search for a registered user by their account email.',
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
-                      prefixIcon: Icon(Icons.email_outlined),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _emailController,
+            keyboardType: TextInputType.emailAddress,
+            textInputAction: TextInputAction.search,
+            decoration: const InputDecoration(
+              labelText: 'Email',
+              prefixIcon: Icon(Icons.email_outlined),
+            ),
+            onSubmitted: (_) => _search(provider),
+          ),
+          const SizedBox(height: 12),
+          FilledButton.icon(
+            onPressed: provider.isSearching ? null : () => _search(provider),
+            icon: provider.isSearching
+                ? const SizedBox(
+                    height: 18,
+                    width: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.search_rounded),
+            label: const Text('Search'),
+          ),
+          const SizedBox(height: 24),
+          if (_searched)
+            _found == null
+                ? const Padding(
+                    padding: EdgeInsets.only(top: 24),
+                    child: EmptyState(
+                      icon: Icons.person_search_rounded,
+                      title: 'No user found',
+                      message: 'No registered user matches that email.',
                     ),
-                    onSubmitted: (_) => _search(provider),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: provider.isSearching ? null : () => _search(provider),
-                  child: provider.isSearching
-                      ? const SizedBox(
-                          height: 18,
-                          width: 18,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Search'),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            if (_searched)
-              _found == null
-                  ? const Text('No registered user found with that email.')
-                  : Card(
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundImage:
-                              _found!.photoUrl != null ? NetworkImage(_found!.photoUrl!) : null,
-                          child: _found!.photoUrl == null ? const Icon(Icons.person) : null,
-                        ),
-                        title: Text(
-                          _found!.displayName.isNotEmpty ? _found!.displayName : _found!.email,
-                        ),
-                        subtitle: Text(_found!.email),
-                        trailing: FilledButton(
-                          onPressed: provider.isAdding ? null : () => _add(provider),
-                          child: provider.isAdding
-                              ? const SizedBox(
-                                  height: 18,
-                                  width: 18,
-                                  child: CircularProgressIndicator(strokeWidth: 2),
-                                )
-                              : const Text('Add'),
-                        ),
+                  )
+                : Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            radius: 24,
+                            backgroundImage: _found!.photoUrl != null
+                                ? NetworkImage(_found!.photoUrl!)
+                                : null,
+                            child: _found!.photoUrl == null
+                                ? const Icon(Icons.person_rounded)
+                                : null,
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  _found!.displayName.isNotEmpty
+                                      ? _found!.displayName
+                                      : _found!.email,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.titleMedium,
+                                ),
+                                Text(
+                                  _found!.email,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          FilledButton(
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(72, 42),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 18,
+                              ),
+                            ),
+                            onPressed: provider.isAdding
+                                ? null
+                                : () => _add(provider),
+                            child: provider.isAdding
+                                ? const SizedBox(
+                                    height: 18,
+                                    width: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Text('Add'),
+                          ),
+                        ],
                       ),
                     ),
-          ],
-        ),
+                  ),
+        ],
       ),
     );
   }

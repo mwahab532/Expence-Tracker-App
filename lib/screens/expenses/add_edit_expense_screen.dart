@@ -3,6 +3,8 @@ import 'package:flutter_expence_tracker/screens/expenses/expence%20_controller.d
 import 'package:provider/provider.dart';
 import '../../data/models/category_model.dart';
 import '../../data/models/expense_model.dart';
+import '../../core/theme/category_style.dart';
+import '../../core/widgets/app_widgets.dart';
 import '../../providers/category_provider.dart';
 import '../../providers/expense_provider.dart';
 
@@ -85,11 +87,15 @@ class _AddEditExpenseFormState extends State<_AddEditExpenseForm> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
             TextFormField(
               controller: _titleController,
-              decoration: const InputDecoration(labelText: 'Title'),
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Title',
+                prefixIcon: Icon(Icons.edit_note_rounded),
+              ),
               validator: (v) =>
                   (v == null || v.trim().isEmpty) ? 'Title is required' : null,
             ),
@@ -99,9 +105,13 @@ class _AddEditExpenseFormState extends State<_AddEditExpenseForm> {
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
               decoration: const InputDecoration(
                 labelText: 'Amount',
-                prefixText: '\Rs ',
+                prefixText: 'Rs ',
+                prefixIcon: Icon(Icons.payments_outlined),
               ),
               validator: (v) {
                 final n = double.tryParse(v ?? '');
@@ -112,18 +122,34 @@ class _AddEditExpenseFormState extends State<_AddEditExpenseForm> {
             const SizedBox(height: 16),
             DropdownButtonFormField<CategoryModel>(
               initialValue: controller.selectedCategory,
-              decoration: const InputDecoration(labelText: 'Category'),
+              borderRadius: BorderRadius.circular(16),
+              decoration: const InputDecoration(
+                labelText: 'Category',
+                prefixIcon: Icon(Icons.sell_outlined),
+              ),
               items: categories
-                  .map((c) => DropdownMenuItem(value: c, child: Text(c.name)))
+                  .map(
+                    (c) => DropdownMenuItem(
+                      value: c,
+                      child: Row(
+                        children: [
+                          Icon(
+                            CategoryStyle.iconFor(c.name),
+                            size: 18,
+                            color: CategoryStyle.colorFor(c.name),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(c.name),
+                        ],
+                      ),
+                    ),
+                  )
                   .toList(),
               onChanged: controller.setCategory,
             ),
             const SizedBox(height: 16),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Date'),
-              subtitle: Text('${controller.date.toLocal()}'.split(' ')[0]),
-              trailing: const Icon(Icons.calendar_today_outlined),
+            DateField(
+              value: controller.date,
               onTap: () async {
                 final picked = await showDatePicker(
                   context: context,
@@ -137,10 +163,18 @@ class _AddEditExpenseFormState extends State<_AddEditExpenseForm> {
             const SizedBox(height: 16),
             TextFormField(
               controller: _notesController,
-              decoration: const InputDecoration(labelText: 'Notes (optional)'),
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Notes (optional)',
+                alignLabelWithHint: true,
+                prefixIcon: Padding(
+                  padding: EdgeInsets.only(bottom: 48),
+                  child: Icon(Icons.notes_rounded),
+                ),
+              ),
               maxLines: 3,
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 28),
             FilledButton(
               onPressed: controller.isSaving ? null : () => _submit(controller),
               child: controller.isSaving

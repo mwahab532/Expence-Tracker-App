@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter_expence_tracker/core/theme/app_theme.dart';
+import 'package:flutter_expence_tracker/core/theme/category_style.dart';
+import 'package:flutter_expence_tracker/core/widgets/app_widgets.dart';
 import 'package:flutter_expence_tracker/domain/Repositries.dart';
 import 'package:flutter_expence_tracker/data/models/group_expense_model.dart';
 import 'package:flutter_expence_tracker/data/models/group_member_model.dart';
@@ -109,7 +112,7 @@ class _GroupDetailBodyState extends State<_GroupDetailBody>
   Widget build(BuildContext context) {
     final memberProvider = context.watch<GroupMemberProvider>();
     final expenseProvider = context.watch<GroupExpenseProvider>();
-    final currency = NumberFormat.currency(symbol: '\$');
+    final currency = NumberFormat.currency(symbol: 'Rs ');
     final isMembersTab = _tabController.index == 0;
 
     return Scaffold(
@@ -126,7 +129,7 @@ class _GroupDetailBodyState extends State<_GroupDetailBody>
           if (isMembersTab)
             IconButton(
               onPressed: () => _openAddMember(context),
-              icon: const Icon(Icons.person_add_alt_1),
+              icon: const Icon(Icons.person_add_alt_1_rounded),
               tooltip: 'Add Member',
             ),
         ],
@@ -135,55 +138,96 @@ class _GroupDetailBodyState extends State<_GroupDetailBody>
           ? null
           : FloatingActionButton.extended(
               onPressed: () => _openAddGroupExpense(context),
-              icon: const Icon(Icons.add),
+              icon: const Icon(Icons.add_rounded),
               label: const Text('Add Expense'),
             ),
       body: TabBarView(
         controller: _tabController,
         children: [
+          // --- Members tab ---
           memberProvider.isLoading
               ? const Center(child: CircularProgressIndicator())
               : memberProvider.members.isEmpty
-              ? Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.person_off, size: 40),
-                    const Center(
-                      child: Text(
-                        'No members yet. Tap the person icon to add someone.',
-                      ),
-                    ),
-                  ],
+              ? EmptyState(
+                  icon: Icons.group_add_rounded,
+                  title: 'No members yet',
+                  message: 'Add people to this group to start splitting bills.',
+                  action: FilledButton.icon(
+                    onPressed: () => _openAddMember(context),
+                    icon: const Icon(Icons.person_add_alt_1_rounded),
+                    label: const Text('Add member'),
+                  ),
                 )
               : ListView.separated(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
                   itemCount: memberProvider.members.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, i) {
                     final m = memberProvider.members[i];
                     final owed = expenseProvider.totalsByMember[m.uid] ?? 0;
+                    final label = m.displayName.isNotEmpty
+                        ? m.displayName
+                        : m.email;
+                    final theme = Theme.of(context);
                     return Card(
-                      child: ListTile(
-                        leading: const CircleAvatar(child: Icon(Icons.person)),
-                        title: Text(
-                          m.displayName.isNotEmpty ? m.displayName : m.email,
-                        ),
-                        subtitle: Text(m.email),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
+                        child: Row(
                           children: [
+                            CircleAvatar(
+                              radius: 22,
+                              backgroundColor: CategoryStyle.colorAt(
+                                i,
+                              ).withValues(alpha: 0.18),
+                              child: Text(
+                                label.isEmpty ? '?' : label[0].toUpperCase(),
+                                style: theme.textTheme.titleMedium?.copyWith(
+                                  color: CategoryStyle.colorAt(i),
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: theme.textTheme.titleMedium,
+                                  ),
+                                  if (m.displayName.isNotEmpty)
+                                    Text(
+                                      m.email,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: theme
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                    ),
+                                ],
+                              ),
+                            ),
                             if (owed > 0)
                               Padding(
                                 padding: const EdgeInsets.only(right: 4),
                                 child: Text(
                                   currency.format(owed),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w800,
                                   ),
                                 ),
                               ),
                             IconButton(
-                              icon: const Icon(Icons.remove_circle_outline),
+                              icon: Icon(
+                                Icons.person_remove_outlined,
+                                color: theme.colorScheme.error,
+                              ),
                               tooltip: 'Remove from group',
                               onPressed: () async {
                                 final success = await memberProvider
@@ -212,95 +256,113 @@ class _GroupDetailBodyState extends State<_GroupDetailBody>
           expenseProvider.isLoading
               ? const Center(child: CircularProgressIndicator())
               : expenseProvider.expenses.isEmpty
-              ? Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(Icons.money_off, size: 50),
-                    const Center(
-                      child: Text('No group expenses yet. Tap + to add one.'),
-                    ),
-                  ],
+              ? const EmptyState(
+                  icon: Icons.receipt_long_rounded,
+                  title: 'No group expenses yet',
+                  message: 'Tap Add Expense to log the first shared bill.',
                 )
               : ListView.separated(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
                   itemCount: expenseProvider.expenses.length,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, i) {
                     final e = expenseProvider.expenses[i];
+                    final theme = Theme.of(context);
                     return Dismissible(
                       key: ValueKey(e.id),
                       direction: DismissDirection.endToStart,
-                      background: Container(
-                        alignment: Alignment.centerRight,
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        decoration: BoxDecoration(
-                          color: Colors.red,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: const Icon(Icons.delete, color: Colors.white),
-                      ),
+                      background: const SwipeDeleteBackground(),
                       onDismissed: (_) => expenseProvider.deleteExpense(e.id),
                       child: Card(
-                        clipBehavior: Clip.antiAlias,
-                        child: ExpansionTile(
-                          title: Text(e.title),
-                          subtitle: Text(
-                            '${e.categoryName} • ${DateFormat.yMMMd().format(e.date)} • '
-                            '${e.splitType == SplitType.custom ? "custom split" : "split ${e.contributorUids.length} ways"}',
-                          ),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                crossAxisAlignment: CrossAxisAlignment.end,
-                                children: [
+                        child: Theme(
+                          data: theme.copyWith(dividerColor: Colors.transparent),
+                          child: ExpansionTile(
+                            tilePadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 4,
+                            ),
+                            shape: const Border(),
+                            collapsedShape: const Border(),
+                            leading: IconBadge(
+                              icon: CategoryStyle.iconFor(e.categoryName),
+                              color: CategoryStyle.colorFor(e.categoryName),
+                            ),
+                            title: Text(
+                              e.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleMedium,
+                            ),
+                            subtitle: Text(
+                              '${e.categoryName} • ${DateFormat.MMMd().format(e.date)} • '
+                              '${e.splitType == SplitType.custom ? "custom split" : "split ${e.contributorUids.length} ways"}',
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                            trailing: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(
+                                  currency.format(e.amount),
+                                  style: theme.textTheme.titleSmall?.copyWith(
+                                    fontWeight: FontWeight.w800,
+                                    color: AppTheme.expense(context),
+                                  ),
+                                ),
+                                if (e.splitType == SplitType.equal)
                                   Text(
-                                    currency.format(e.amount),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.bold,
+                                    '${currency.format(e.perPersonAmount)} each',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
                                     ),
                                   ),
-                                  if (e.splitType == SplitType.equal)
-                                    Text(
-                                      '${currency.format(e.perPersonAmount)} each',
-                                      style: Theme.of(
-                                        context,
-                                      ).textTheme.bodySmall,
+                              ],
+                            ),
+                            childrenPadding: const EdgeInsets.fromLTRB(
+                              16,
+                              0,
+                              16,
+                              12,
+                            ),
+                            expandedCrossAxisAlignment:
+                                CrossAxisAlignment.start,
+                            children: [
+                              const Divider(height: 1),
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  Text(
+                                    'Contributors',
+                                    style: theme.textTheme.labelLarge?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
                                     ),
+                                  ),
+                                  const Spacer(),
+                                  TextButton.icon(
+                                    onPressed: () => _openAddGroupExpense(
+                                      context,
+                                      expense: e,
+                                    ),
+                                    icon: const Icon(
+                                      Icons.edit_outlined,
+                                      size: 18,
+                                    ),
+                                    label: const Text('Edit'),
+                                  ),
                                 ],
                               ),
-                              IconButton(
-                                icon: const Icon(Icons.edit_outlined, size: 20),
-                                tooltip: 'Edit',
-                                onPressed: () =>
-                                    _openAddGroupExpense(context, expense: e),
-                              ),
+                              for (final uid in e.contributorUids)
+                                _ContributorRow(
+                                  uid: uid,
+                                  owedAmount: e.amountOwedBy(uid),
+                                  members: memberProvider.members,
+                                  currency: currency,
+                                ),
                             ],
                           ),
-                          childrenPadding: const EdgeInsets.fromLTRB(
-                            16,
-                            0,
-                            16,
-                            12,
-                          ),
-                          expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Divider(height: 1),
-                            const SizedBox(height: 8),
-                            Text(
-                              'Contributors',
-                              style: Theme.of(context).textTheme.labelMedium,
-                            ),
-                            const SizedBox(height: 4),
-                            for (final uid in e.contributorUids)
-                              _ContributorRow(
-                                uid: uid,
-                                owedAmount: e.amountOwedBy(uid),
-                                members: memberProvider.members,
-                                currency: currency,
-                              ),
-                          ],
                         ),
                       ),
                     );
@@ -338,15 +400,19 @@ class _ContributorRow extends StatelessWidget {
         : (member.displayName.isNotEmpty ? member.displayName : member.email);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
+      padding: const EdgeInsets.symmetric(vertical: 5),
       child: Row(
         children: [
-          const Icon(Icons.person_outline, size: 18),
-          const SizedBox(width: 8),
+          Icon(
+            Icons.person_outline_rounded,
+            size: 18,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 10),
           Expanded(child: Text(label, overflow: TextOverflow.ellipsis)),
           Text(
             currency.format(owedAmount),
-            style: const TextStyle(fontWeight: FontWeight.w600),
+            style: const TextStyle(fontWeight: FontWeight.w700),
           ),
         ],
       ),

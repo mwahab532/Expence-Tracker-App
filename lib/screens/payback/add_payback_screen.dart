@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import 'package:flutter_expence_tracker/data/models/category_model.dart';
 import 'package:flutter_expence_tracker/data/models/expense_model.dart';
 import 'package:flutter_expence_tracker/data/models/payback_model.dart';
+import 'package:flutter_expence_tracker/core/theme/category_style.dart';
+import 'package:flutter_expence_tracker/core/widgets/app_widgets.dart';
 import 'package:flutter_expence_tracker/providers/category_provider.dart';
 import 'package:flutter_expence_tracker/providers/expense_provider.dart';
 import 'package:flutter_expence_tracker/providers/payback_provider.dart';
@@ -134,42 +136,86 @@ class _AddPaybackScreenState extends State<AddPaybackScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
             SegmentedButton<PaybackType>(
+              showSelectedIcon: false,
+              style: const ButtonStyle(
+                minimumSize: WidgetStatePropertyAll(Size.fromHeight(48)),
+              ),
               segments: const [
                 ButtonSegment(
                   value: PaybackType.received,
                   label: Text('Received'),
-                  icon: Icon(Icons.call_received),
+                  icon: Icon(Icons.south_west_rounded),
                 ),
                 ButtonSegment(
                   value: PaybackType.given,
                   label: Text('Given'),
-                  icon: Icon(Icons.call_made),
+                  icon: Icon(Icons.north_east_rounded),
                 ),
               ],
               selected: {_type},
-              onSelectionChanged: (selection) => setState(() => _type = selection.first),
+              onSelectionChanged: (selection) =>
+                  setState(() => _type = selection.first),
             ),
-            const SizedBox(height: 8),
-            Text(
-              isGiven
-                  ? 'You are paying someone back — this is added to your regular expenses.'
-                  : 'Someone is paying you back — this adds to your remaining budget.',
-              style: Theme.of(context).textTheme.bodySmall,
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Theme.of(
+                  context,
+                ).colorScheme.primaryContainer.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.info_outline_rounded,
+                    size: 18,
+                    color: Theme.of(context).colorScheme.onPrimaryContainer,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      isGiven
+                          ? 'You are paying someone back — this is added to your regular expenses.'
+                          : 'Someone is paying you back — this adds to your remaining budget.',
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onPrimaryContainer,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
             TextFormField(
               controller: _personController,
-              decoration: const InputDecoration(labelText: 'Person'),
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'Person name is required' : null,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Person',
+                prefixIcon: Icon(Icons.person_outline_rounded),
+              ),
+              validator: (v) => (v == null || v.trim().isEmpty)
+                  ? 'Person name is required'
+                  : null,
             ),
             const SizedBox(height: 16),
             TextFormField(
               controller: _amountController,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Amount', prefixText: '\$ '),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              style: Theme.of(
+                context,
+              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+              decoration: const InputDecoration(
+                labelText: 'Amount',
+                prefixText: 'Rs ',
+                prefixIcon: Icon(Icons.payments_outlined),
+              ),
               validator: (v) {
                 final n = double.tryParse(v ?? '');
                 if (n == null || n <= 0) return 'Enter a valid amount';
@@ -180,19 +226,35 @@ class _AddPaybackScreenState extends State<AddPaybackScreen> {
               const SizedBox(height: 16),
               DropdownButtonFormField<CategoryModel>(
                 initialValue: _selectedCategory,
-                decoration: const InputDecoration(labelText: 'Category'),
+                borderRadius: BorderRadius.circular(16),
+                decoration: const InputDecoration(
+                  labelText: 'Category',
+                  prefixIcon: Icon(Icons.sell_outlined),
+                ),
                 items: categories
-                    .map((c) => DropdownMenuItem(value: c, child: Text(c.name)))
+                    .map(
+                      (c) => DropdownMenuItem(
+                        value: c,
+                        child: Row(
+                          children: [
+                            Icon(
+                              CategoryStyle.iconFor(c.name),
+                              size: 18,
+                              color: CategoryStyle.colorFor(c.name),
+                            ),
+                            const SizedBox(width: 10),
+                            Text(c.name),
+                          ],
+                        ),
+                      ),
+                    )
                     .toList(),
                 onChanged: (c) => setState(() => _selectedCategory = c),
               ),
             ],
             const SizedBox(height: 16),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Date'),
-              subtitle: Text('${_date.toLocal()}'.split(' ')[0]),
-              trailing: const Icon(Icons.calendar_today_outlined),
+            DateField(
+              value: _date,
               onTap: () async {
                 final picked = await showDatePicker(
                   context: context,
@@ -206,10 +268,18 @@ class _AddPaybackScreenState extends State<AddPaybackScreen> {
             const SizedBox(height: 16),
             TextFormField(
               controller: _notesController,
-              decoration: const InputDecoration(labelText: 'Notes (optional)'),
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Notes (optional)',
+                alignLabelWithHint: true,
+                prefixIcon: Padding(
+                  padding: EdgeInsets.only(bottom: 48),
+                  child: Icon(Icons.notes_rounded),
+                ),
+              ),
               maxLines: 3,
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 28),
             FilledButton(
               onPressed: _saving ? null : _submit,
               child: _saving

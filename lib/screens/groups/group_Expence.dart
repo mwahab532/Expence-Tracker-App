@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter_expence_tracker/core/theme/category_style.dart';
+import 'package:flutter_expence_tracker/core/widgets/app_widgets.dart';
 import 'package:flutter_expence_tracker/data/models/category_model.dart';
 import 'package:flutter_expence_tracker/data/models/group_expense_model.dart';
 import 'package:flutter_expence_tracker/providers/category_provider.dart';
@@ -152,8 +154,8 @@ class _GroupAddEditExpenseScreenState extends State<GroupAddEditExpenseScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'Contributor amounts (\$${sum.toStringAsFixed(2)}) must add up '
-              'to the total (\$${amount.toStringAsFixed(2)})',
+              'Contributor amounts (Rs ${sum.toStringAsFixed(2)}) must add up '
+              'to the total (Rs ${amount.toStringAsFixed(2)})',
             ),
           ),
         );
@@ -224,6 +226,17 @@ class _GroupAddEditExpenseScreenState extends State<GroupAddEditExpenseScreen> {
     final customSum = _customAmountsSum;
     final customBalanced = (customSum - amount).abs() <= 0.01;
 
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final balancedColor = const Color(0xFF16A34A);
+    final unbalancedColor = scheme.error;
+
+    String nameOf(String uid) {
+      final member = members.where((m) => m.uid == uid).firstOrNull;
+      if (member == null) return 'Unknown';
+      return member.displayName.isNotEmpty ? member.displayName : member.email;
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: Text(_isEditing ? 'Edit Group Expense' : 'Add Group Expense'),
@@ -231,11 +244,15 @@ class _GroupAddEditExpenseScreenState extends State<GroupAddEditExpenseScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
           children: [
             TextFormField(
               controller: _titleController,
-              decoration: const InputDecoration(labelText: 'Title'),
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Title',
+                prefixIcon: Icon(Icons.edit_note_rounded),
+              ),
               validator: (v) =>
                   (v == null || v.trim().isEmpty) ? 'Title is required' : null,
             ),
@@ -245,9 +262,13 @@ class _GroupAddEditExpenseScreenState extends State<GroupAddEditExpenseScreen> {
               keyboardType: const TextInputType.numberWithOptions(
                 decimal: true,
               ),
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontWeight: FontWeight.w800,
+              ),
               decoration: const InputDecoration(
                 labelText: 'Amount',
-                prefixText: '\Rs ',
+                prefixText: 'Rs ',
+                prefixIcon: Icon(Icons.payments_outlined),
               ),
               validator: (v) {
                 final n = double.tryParse(v ?? '');
@@ -260,175 +281,34 @@ class _GroupAddEditExpenseScreenState extends State<GroupAddEditExpenseScreen> {
             const SizedBox(height: 16),
             DropdownButtonFormField<CategoryModel>(
               initialValue: _selectedCategory,
-              decoration: const InputDecoration(labelText: 'Category'),
+              borderRadius: BorderRadius.circular(16),
+              decoration: const InputDecoration(
+                labelText: 'Category',
+                prefixIcon: Icon(Icons.sell_outlined),
+              ),
               items: categories
-                  .map((c) => DropdownMenuItem(value: c, child: Text(c.name)))
+                  .map(
+                    (c) => DropdownMenuItem(
+                      value: c,
+                      child: Row(
+                        children: [
+                          Icon(
+                            CategoryStyle.iconFor(c.name),
+                            size: 18,
+                            color: CategoryStyle.colorFor(c.name),
+                          ),
+                          const SizedBox(width: 10),
+                          Text(c.name),
+                        ],
+                      ),
+                    ),
+                  )
                   .toList(),
               onChanged: (c) => setState(() => _selectedCategory = c),
             ),
-            const SizedBox(height: 20),
-
-            // --- Contributors dropdown ---
-            Text('Contributors', style: Theme.of(context).textTheme.titleSmall),
-            const SizedBox(height: 4),
-            Text(
-              'Tap a name to toggle it, then reopen the dropdown to pick more.',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            const SizedBox(height: 8),
-            if (members.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: Text('No members in this group yet.'),
-              )
-            else
-              DropdownButtonFormField<String>(
-                initialValue: null,
-                decoration: const InputDecoration(
-                  labelText: 'Select contributors',
-                ),
-                hint: Text(
-                  _selectedContributorUids.isEmpty
-                      ? 'No contributors selected'
-                      : '${_selectedContributorUids.length} selected',
-                ),
-                selectedItemBuilder: (context) => members
-                    .map(
-                      (_) => Align(
-                        alignment: Alignment.centerLeft,
-                        child: Text(
-                          _selectedContributorUids.isEmpty
-                              ? 'No contributors selected'
-                              : '${_selectedContributorUids.length} selected',
-                        ),
-                      ),
-                    )
-                    .toList(),
-                items: members.map((m) {
-                  final selected = _selectedContributorUids.contains(m.uid);
-                  return DropdownMenuItem<String>(
-                    value: m.uid,
-                    child: Row(
-                      children: [
-                        Icon(
-                          selected
-                              ? Icons.check_box
-                              : Icons.check_box_outline_blank,
-                          color: selected
-                              ? Theme.of(context).colorScheme.primary
-                              : null,
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            m.displayName.isNotEmpty ? m.displayName : m.email,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }).toList(),
-                onChanged: (uid) {
-                  if (uid == null) return;
-                  setState(() {
-                    if (_selectedContributorUids.contains(uid)) {
-                      _selectedContributorUids.remove(uid);
-                    } else {
-                      _selectedContributorUids.add(uid);
-                    }
-                  });
-                },
-              ),
-
-            if (_selectedContributorUids.isNotEmpty) ...[
-              const SizedBox(height: 20),
-              Text('Split', style: Theme.of(context).textTheme.titleSmall),
-              const SizedBox(height: 8),
-              SegmentedButton<SplitType>(
-                segments: const [
-                  ButtonSegment(
-                    value: SplitType.equal,
-                    label: Text('Equal'),
-                    icon: Icon(Icons.balance),
-                  ),
-                  ButtonSegment(
-                    value: SplitType.custom,
-                    label: Text('Custom'),
-                    icon: Icon(Icons.tune),
-                  ),
-                ],
-                selected: {_splitType},
-                onSelectionChanged: (selection) =>
-                    setState(() => _splitType = selection.first),
-              ),
-              const SizedBox(height: 12),
-
-              if (_splitType == SplitType.equal && amount > 0)
-                Text(
-                  '\$${perPerson.toStringAsFixed(2)} each × ${_selectedContributorUids.length} '
-                  '${_selectedContributorUids.length == 1 ? 'person' : 'people'}',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w600),
-                ),
-
-              if (_splitType == SplitType.custom) ...[
-                Text(
-                  'Enter exactly how much each person owes.',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-                const SizedBox(height: 8),
-                ..._selectedContributorUids.map((uid) {
-                  final member = members.where((m) => m.uid == uid).firstOrNull;
-                  final label = member == null
-                      ? 'Unknown'
-                      : (member.displayName.isNotEmpty
-                            ? member.displayName
-                            : member.email);
-                  return Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: TextFormField(
-                      controller: _controllerFor(uid),
-                      keyboardType: const TextInputType.numberWithOptions(
-                        decimal: true,
-                      ),
-                      decoration: InputDecoration(
-                        labelText: label,
-                        prefixText: '\Rs ',
-                      ),
-                      onChanged: (_) => setState(
-                        () {},
-                      ), // live-updates the running total below
-                    ),
-                  );
-                }),
-                Row(
-                  children: [
-                    Icon(
-                      customBalanced ? Icons.check_circle : Icons.error_outline,
-                      size: 18,
-                      color: customBalanced ? Colors.green : Colors.orange,
-                    ),
-                    const SizedBox(width: 6),
-                    Expanded(
-                      child: Text(
-                        '\$${customSum.toStringAsFixed(2)} of \$${amount.toStringAsFixed(2)} allocated',
-                        style: TextStyle(
-                          color: customBalanced ? Colors.green : Colors.orange,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ],
-            const SizedBox(height: 20),
-            ListTile(
-              title: const Text('Date'),
-              subtitle: Text('${_date.toLocal()}'.split(' ')[0]),
-              trailing: const Icon(Icons.calendar_today_outlined),
+            const SizedBox(height: 16),
+            DateField(
+              value: _date,
               onTap: () async {
                 final picked = await showDatePicker(
                   context: context,
@@ -439,12 +319,165 @@ class _GroupAddEditExpenseScreenState extends State<GroupAddEditExpenseScreen> {
                 if (picked != null) setState(() => _date = picked);
               },
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 24),
+
+            // ---- Contributors ----
+            const FormSectionLabel('Who is splitting this?'),
+            if (members.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 8),
+                child: Text(
+                  'No members in this group yet.',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              )
+            else
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final m in members)
+                    FilterChip(
+                      label: Text(
+                        m.displayName.isNotEmpty ? m.displayName : m.email,
+                      ),
+                      selected: _selectedContributorUids.contains(m.uid),
+                      showCheckmark: true,
+                      onSelected: (_) => setState(() {
+                        if (_selectedContributorUids.contains(m.uid)) {
+                          _selectedContributorUids.remove(m.uid);
+                        } else {
+                          _selectedContributorUids.add(m.uid);
+                        }
+                      }),
+                    ),
+                ],
+              ),
+
+            if (_selectedContributorUids.isNotEmpty) ...[
+              const SizedBox(height: 24),
+              const FormSectionLabel('Split'),
+              SegmentedButton<SplitType>(
+                showSelectedIcon: false,
+                style: const ButtonStyle(
+                  minimumSize: WidgetStatePropertyAll(Size.fromHeight(48)),
+                ),
+                segments: const [
+                  ButtonSegment(
+                    value: SplitType.equal,
+                    label: Text('Equal'),
+                    icon: Icon(Icons.balance_rounded),
+                  ),
+                  ButtonSegment(
+                    value: SplitType.custom,
+                    label: Text('Custom'),
+                    icon: Icon(Icons.tune_rounded),
+                  ),
+                ],
+                selected: {_splitType},
+                onSelectionChanged: (selection) =>
+                    setState(() => _splitType = selection.first),
+              ),
+              const SizedBox(height: 12),
+
+              if (_splitType == SplitType.equal && amount > 0)
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer.withValues(alpha: 0.5),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.groups_rounded,
+                        color: scheme.onPrimaryContainer,
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'Rs ${perPerson.toStringAsFixed(2)} each × ${_selectedContributorUids.length} '
+                          '${_selectedContributorUids.length == 1 ? 'person' : 'people'}',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: scheme.onPrimaryContainer,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+              if (_splitType == SplitType.custom) ...[
+                Text(
+                  'Enter exactly how much each person owes.',
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ..._selectedContributorUids.map((uid) {
+                  return Padding(
+                    padding: const EdgeInsets.only(bottom: 12),
+                    child: TextFormField(
+                      controller: _controllerFor(uid),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: nameOf(uid),
+                        prefixText: 'Rs ',
+                      ),
+                      onChanged: (_) => setState(
+                        () {},
+                      ), // live-updates the running total below
+                    ),
+                  );
+                }),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: (customBalanced ? balancedColor : unbalancedColor)
+                        .withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        customBalanced
+                            ? Icons.check_circle_rounded
+                            : Icons.error_outline_rounded,
+                        size: 20,
+                        color: customBalanced ? balancedColor : unbalancedColor,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Rs ${customSum.toStringAsFixed(2)} of Rs ${amount.toStringAsFixed(2)} allocated',
+                          style: TextStyle(
+                            color: customBalanced
+                                ? balancedColor
+                                : unbalancedColor,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+            const SizedBox(height: 24),
             TextFormField(
               controller: _notesController,
-              decoration: const InputDecoration(labelText: 'Notes (optional)'),
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: 'Notes (optional)',
+                prefixIcon: Icon(Icons.notes_rounded),
+              ),
             ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 28),
             FilledButton(
               onPressed: _saving ? null : _submit,
               child: _saving

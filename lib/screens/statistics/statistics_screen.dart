@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_expence_tracker/screens/statistics/Statistics_body.dart';
 import 'package:provider/provider.dart';
+import '../../core/widgets/app_widgets.dart';
 import 'expense_statistics.dart';
 import '../../providers/expense_provider.dart';
 
@@ -16,15 +17,10 @@ class StatisticsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(title: const Text('Statistics')),
       body: stats == null
-          ? const Center(
-              child: Column(
-                spacing: 15,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(Icons.pie_chart_sharp, size: 60),
-                  Text('Add some expenses to see statistics.'),
-                ],
-              ),
+          ? const EmptyState(
+              icon: Icons.pie_chart_rounded,
+              title: 'Nothing to show yet',
+              message: 'Add some expenses to see your spending insights.',
             )
           : StatisticsBody(stats: stats),
     );
