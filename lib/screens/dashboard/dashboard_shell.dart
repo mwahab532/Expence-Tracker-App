@@ -34,38 +34,53 @@ class _DashboardShellState extends State<DashboardShell> {
     await showModalBottomSheet(
       context: context,
       builder: (sheetContext) => SafeArea(
-        child: Wrap(
-          children: [
-            ListTile(
-              leading: const Icon(Icons.receipt_long_outlined),
-              title: const Text('Add Expense'),
-              subtitle: const Text('Log a purchase or bill'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                _openAddExpense(context);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.sync_alt),
-              title: const Text('Individual Payback'),
-              subtitle: const Text(
-                'Money received back, or given back to someone',
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(4, 0, 4, 12),
+                child: Text(
+                  'Add new',
+                  style: Theme.of(sheetContext).textTheme.titleLarge,
+                ),
               ),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                _openAddPayback(context);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.group),
-              title: const Text('Create group'),
-              subtitle: const Text('Add multiple persons in a group'),
-              onTap: () {
-                Navigator.pop(sheetContext);
-                _showCreateGroupDialog(context);
-              },
-            ),
-          ],
+              _AddOptionTile(
+                icon: Icons.receipt_long_rounded,
+                color: Colors.indigo,
+                title: 'Add Expense',
+                subtitle: 'Log a purchase or bill',
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _openAddExpense(context);
+                },
+              ),
+              const SizedBox(height: 8),
+              _AddOptionTile(
+                icon: Icons.sync_alt_rounded,
+                color: Colors.teal,
+                title: 'Individual Payback',
+                subtitle: 'Money received back, or given back to someone',
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _openAddPayback(context);
+                },
+              ),
+              const SizedBox(height: 8),
+              _AddOptionTile(
+                icon: Icons.groups_rounded,
+                color: Colors.orange,
+                title: 'Create group',
+                subtitle: 'Add multiple persons in a group',
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _showCreateGroupDialog(context);
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -133,7 +148,9 @@ class _DashboardShellState extends State<DashboardShell> {
         builder: (dialogContext, setDialogState) {
           bool saving = false;
           return AlertDialog(
+            icon: const Icon(Icons.groups_rounded),
             title: const Text('Create Group'),
+            actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             content: Form(
               key: formKey,
               child: TextFormField(
@@ -141,7 +158,7 @@ class _DashboardShellState extends State<DashboardShell> {
                 autofocus: true,
                 decoration: const InputDecoration(
                   labelText: 'Group Name',
-                  prefixIcon: Icon(Icons.group),
+                  prefixIcon: Icon(Icons.group_outlined),
                 ),
                 validator: (v) => (v == null || v.trim().isEmpty)
                     ? 'Group name is required'
@@ -197,42 +214,108 @@ class _DashboardShellState extends State<DashboardShell> {
     return Scaffold(
       body: IndexedStack(index: _index, children: _pages),
       floatingActionButton: _index == 0 || _index == 1
-          ? FloatingActionButton(
+          ? FloatingActionButton.extended(
               onPressed: () => _showAddOptionsSheet(context),
-              child: const Icon(Icons.add),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text('Add'),
             )
           : null,
       bottomNavigationBar: NavigationBar(
-        height: 65,
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.dashboard_outlined),
-            selectedIcon: Icon(Icons.dashboard),
+            icon: Icon(Icons.home_outlined),
+            selectedIcon: Icon(Icons.home_rounded),
             label: 'Home',
           ),
           NavigationDestination(
             icon: Icon(Icons.receipt_long_outlined),
-            selectedIcon: Icon(Icons.receipt_long),
+            selectedIcon: Icon(Icons.receipt_long_rounded),
             label: 'Expenses',
           ),
           NavigationDestination(
             icon: Icon(Icons.bar_chart_outlined),
-            selectedIcon: Icon(Icons.bar_chart),
+            selectedIcon: Icon(Icons.bar_chart_rounded),
             label: 'Stats',
           ),
           NavigationDestination(
             icon: Icon(Icons.category_outlined),
-            selectedIcon: Icon(Icons.category),
+            selectedIcon: Icon(Icons.category_rounded),
             label: 'Categories',
           ),
           NavigationDestination(
             icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
+            selectedIcon: Icon(Icons.person_rounded),
             label: 'Profile',
           ),
         ],
+      ),
+    );
+  }
+}
+
+
+class _AddOptionTile extends StatelessWidget {
+  const _AddOptionTile({
+    required this.icon,
+    required this.color,
+    required this.title,
+    required this.subtitle,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String subtitle;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: theme.colorScheme.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                height: 46,
+                width: 46,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(icon, color: color),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: theme.textTheme.titleMedium),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Icon(
+                Icons.chevron_right_rounded,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

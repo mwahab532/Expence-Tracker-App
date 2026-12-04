@@ -5,6 +5,8 @@ import 'package:provider/provider.dart';
 import '../../data/models/expense_model.dart';
 import '../../providers/category_provider.dart';
 import '../../providers/expense_provider.dart';
+import '../../core/theme/category_style.dart';
+import '../../core/widgets/app_widgets.dart';
 import 'add_edit_expense_screen.dart';
 
 class ExpenseDetailScreen extends StatelessWidget {
@@ -12,21 +14,15 @@ class ExpenseDetailScreen extends StatelessWidget {
   const ExpenseDetailScreen({super.key, required this.expense});
 
   Future<void> _confirmDelete(BuildContext context) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete Expense'),
-        content: Text('Delete "${expense.title}"? This cannot be undone.'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete', style: TextStyle(color: Colors.red)),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirmDialog(
+      context,
+      icon: Icons.delete_outline_rounded,
+      title: 'Delete Expense',
+      message: 'Delete "${expense.title}"? This cannot be undone.',
+      confirmLabel: 'Delete',
+      destructive: true,
     );
-    if (confirmed != true || !context.mounted) return;
+    if (!confirmed || !context.mounted) return;
 
     final provider = context.read<ExpenseProvider>();
     final success = await provider.deleteExpense(expense.id, receiptImageUrl: expense.receiptImageUrl);
@@ -69,35 +65,100 @@ class ExpenseDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final currency = NumberFormat.currency(symbol: '\Rs');
+    final currency = NumberFormat.currency(symbol: 'Rs ');
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final color = CategoryStyle.colorFor(expense.categoryName);
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Expense Details'),
         actions: [
-          IconButton(icon: const Icon(Icons.edit_outlined), onPressed: () => _edit(context)),
-          IconButton(icon: const Icon(Icons.delete_outline), onPressed: () => _confirmDelete(context)),
+          IconButton(
+            icon: const Icon(Icons.edit_outlined),
+            tooltip: 'Edit',
+            onPressed: () => _edit(context),
+          ),
+          IconButton(
+            icon: Icon(Icons.delete_outline_rounded, color: scheme.error),
+            tooltip: 'Delete',
+            onPressed: () => _confirmDelete(context),
+          ),
+          const SizedBox(width: 4),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(expense.title, style: Theme.of(context).textTheme.headlineSmall),
-                  const SizedBox(height: 8),
-                  Text(
-                    currency.format(expense.amount),
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                          color: Theme.of(context).colorScheme.primary,
-                          fontWeight: FontWeight.bold,
-                        ),
-                  ),
-                ],
+          // Hero amount card
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                colors: [color, color.withValues(alpha: 0.75)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
               ),
+              borderRadius: BorderRadius.circular(28),
+              boxShadow: [
+                BoxShadow(
+                  color: color.withValues(alpha: 0.3),
+                  blurRadius: 20,
+                  offset: const Offset(0, 8),
+                ),
+              ],
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        CategoryStyle.iconFor(expense.categoryName),
+                        size: 16,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        expense.categoryName,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  expense.title,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    color: Colors.white.withValues(alpha: 0.95),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    currency.format(expense.amount),
+                    style: theme.textTheme.displaySmall?.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -1,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 16),
@@ -105,15 +166,21 @@ class ExpenseDetailScreen extends StatelessWidget {
             child: Column(
               children: [
                 ListTile(
-                  leading: const Icon(Icons.category_outlined),
-                  title: const Text('Category'),
-                  trailing: Text(expense.categoryName),
+                  leading: const Icon(Icons.calendar_today_outlined),
+                  title: const Text('Date'),
+                  trailing: Text(
+                    DateFormat.yMMMMd().format(expense.date),
+                    style: theme.textTheme.titleSmall,
+                  ),
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.calendar_today_outlined),
-                  title: const Text('Date'),
-                  trailing: Text(DateFormat.yMMMMd().format(expense.date)),
+                  leading: const Icon(Icons.access_time_outlined),
+                  title: const Text('Added'),
+                  trailing: Text(
+                    DateFormat.yMMMd().add_jm().format(expense.createdAt),
+                    style: theme.textTheme.titleSmall,
+                  ),
                 ),
                 if (expense.notes != null && expense.notes!.isNotEmpty) ...[
                   const Divider(height: 1),
@@ -123,21 +190,14 @@ class ExpenseDetailScreen extends StatelessWidget {
                     subtitle: Text(expense.notes!),
                   ),
                 ],
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.access_time_outlined),
-                  title: const Text('Added'),
-                  trailing: Text(DateFormat.yMMMd().add_jm().format(expense.createdAt)),
-                ),
               ],
             ),
           ),
           if (expense.receiptImageUrl != null) ...[
-            const SizedBox(height: 16),
-            Text('Receipt', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
+            const SizedBox(height: 24),
+            const FormSectionLabel('Receipt'),
             ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(20),
               child: CachedNetworkImage(
                 imageUrl: expense.receiptImageUrl!,
                 placeholder: (context, url) => const SizedBox(
